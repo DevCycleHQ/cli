@@ -1,5 +1,6 @@
 import chalk from 'chalk'
 import Base from '../base'
+import { getTokenStorage, readAuthFile, TokenStorage } from '../../auth/config'
 
 type StatusInfo = {
     version: string
@@ -8,6 +9,7 @@ type StatusInfo = {
     userConfigPath: string
     userConfigExists: boolean
     authConfigPath: string
+    authTokenStorage: TokenStorage
     hasAccessToken: boolean
     organization?: string
     project?: string
@@ -47,6 +49,9 @@ export default class ShowStatus extends Base {
         }
 
         this.writer.statusMessage(`Auth config path ${this.authPath}`)
+        this.writer.statusMessage(
+            `Auth token storage: ${this.describeTokenStorage()}`,
+        )
 
         if (this.hasToken()) {
             if (this.organization) {
@@ -77,6 +82,7 @@ export default class ShowStatus extends Base {
             userConfigPath: this.configPath,
             userConfigExists: !!this.userConfig,
             authConfigPath: this.authPath,
+            authTokenStorage: this.readTokenStorage(),
             hasAccessToken: this.hasToken(),
             organization: this.organization?.display_name,
             project: this.projectKey,
@@ -88,5 +94,24 @@ export default class ShowStatus extends Base {
             result.a0UserId = tokenJson['sub']
         }
         this.writer.showResults(result)
+    }
+
+    private readTokenStorage(): TokenStorage {
+        try {
+            return getTokenStorage(readAuthFile(this.authPath)?.sso)
+        } catch {
+            return 'none'
+        }
+    }
+
+    private describeTokenStorage(): string {
+        switch (this.readTokenStorage()) {
+            case 'keychain':
+                return 'OS keychain'
+            case 'plaintext':
+                return `plaintext (${this.authPath})`
+            case 'none':
+                return 'no stored SSO tokens'
+        }
     }
 }

@@ -40,7 +40,7 @@ _See code: [src/commands/login/again.ts](https://github.com/DevCycleHQ/cli/blob/
 
 ## `dvc login sso`
 
-Log in through the DevCycle Universal Login. This will open a browser window.
+Log in through the DevCycle Universal Login. This will open a browser window. The CLI stores the tokens in the OS keychain (macOS Keychain, Windows Credential Manager or Linux Secret Service) when it is available. To store the tokens in plaintext in auth.yml, set DEVCYCLE_USE_LEGACY_AUTH_STORAGE=1.
 
 ```
 USAGE
@@ -62,7 +62,7 @@ GLOBAL FLAGS
   --repo-config-path=<value>  Override the default location to look for the repo config.yml file
 
 DESCRIPTION
-  Log in through the DevCycle Universal Login. This will open a browser window.
+  Log in through the DevCycle Universal Login. This will open a browser window. The CLI stores the tokens in the OS keychain (macOS Keychain, Windows Credential Manager or Linux Secret Service) when it is available. To store the tokens in plaintext in auth.yml, set DEVCYCLE_USE_LEGACY_AUTH_STORAGE=1.
 ```
 
 _See code: [src/commands/login/sso.ts](https://github.com/DevCycleHQ/cli/blob/v6.6.1/src/commands/login/sso.ts)_

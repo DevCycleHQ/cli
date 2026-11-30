@@ -102,6 +102,16 @@ To switch organizations once logged in, the [`organizations select` command](doc
 
 If executing the CLI in a containerized environment, please ensure one of the following PORTs can be accessed via Port Forwarding: 2194 (default), 2195, 2196 or 8080. This will allow the authentication process to complete and set the access token appropriately.
 
+#### Token Storage
+
+The CLI stores the SSO tokens in the secure credential store of your operating system: macOS Keychain, Windows Credential Manager or Linux Secret Service. The auth configuration file keeps only an ID that identifies the stored tokens. The [`dvc status` command](docs/status.md#dvc-status) shows where your tokens are stored.
+
+The CLI uses the OS keychain only in an interactive terminal. In CI, with `--headless`, or when the keychain is not available, the CLI stores the tokens in plaintext in the auth configuration file.
+
+If your tokens are in plaintext from an earlier version of the CLI, the CLI asks one time to move them to the keychain. To always use plaintext storage, set `DEVCYCLE_USE_LEGACY_AUTH_STORAGE=1`. We do not recommend this.
+
+The [`logout` command](docs/logout.md) deletes the auth configuration file and the tokens in the keychain.
+
 #### Repo Init Command
 
 The [`repo init` command](docs/repo.md#dvc-repo-init) behaves in the same way as `login sso`, but creates a [repo configuration file](#repo-configuration) and stores the project and organization choices there instead.
@@ -184,7 +194,7 @@ USAGE
 * [`dvc identity`](docs/identity.md) - View or manage your DevCycle Identity.
 * [`dvc keys`](docs/keys.md) - Retrieve SDK keys from the Management API.
 * [`dvc login`](docs/login.md) - Log in to DevCycle.
-* [`dvc logout`](docs/logout.md) - Discards any auth configuration that has been stored in the auth configuration file.
+* [`dvc logout`](docs/logout.md) - Discards any auth configuration that has been stored in the auth configuration file and the OS keychain.
 * [`dvc organizations`](docs/organizations.md) - List or switch organizations.
 * [`dvc overrides`](docs/overrides.md) - Create, view, or modify Overrides for a Project with the Management API.
 * [`dvc projects`](docs/projects.md) - Create, or view Projects with the Management API.
