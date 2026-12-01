@@ -115,7 +115,7 @@ All DevCycle CLI MCP tools are available. See [complete reference](../docs/mcp.m
 
 **Project**: `select_project`, `list_projects`, `get_current_project`
 
-**Features**: `list_features`, `create_feature`, `update_feature`, `update_feature_status`, `delete_feature`
+**Features**: `list_features`, `create_feature`, `update_feature`, `update_feature_status`, `delete_feature`, `get_feature_jira_issues`, `link_feature_jira_issue`, `unlink_feature_jira_issue`
 
 **Targeting**: `set_feature_targeting`, `list_feature_targeting`, `update_feature_targeting`
 

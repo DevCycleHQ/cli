@@ -243,6 +243,32 @@ Get feature flag audit log history from DevCycle. Returns audit log entities mat
 - `user` (optional): User ID to filter by
 - `action` (optional): Action type to filter by
 
+#### `get_feature_jira_issues`
+
+Get the Jira issue IDs linked to a feature through the DevCycle Jira integration. Returns an array of `{ issueId }` objects.
+
+**Parameters:**
+
+- `feature_key`: Feature key
+
+#### `link_feature_jira_issue` ⚠️
+
+Link a Jira issue to a feature. Requires the Jira integration to be configured for the project.
+
+**Parameters:**
+
+- `feature_key`: Feature key
+- `issue_id`: Jira issue ID (e.g. `PROJ-123`)
+
+#### `unlink_feature_jira_issue` ⚠️
+
+Unlink a Jira issue from a feature. The Jira issue itself is not changed.
+
+**Parameters:**
+
+- `feature_key`: Feature key
+- `issue_id`: Jira issue ID (e.g. `PROJ-123`)
+
 ### Variable Management
 
 #### `list_variables`

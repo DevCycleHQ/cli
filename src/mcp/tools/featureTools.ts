@@ -6,6 +6,9 @@ import {
     updateFeatureStatus,
     deleteFeature,
     getFeatureAuditLogHistory,
+    fetchFeatureLinkedJiraIssues,
+    linkFeatureJiraIssue,
+    unlinkFeatureJiraIssue,
 } from '../../api/features'
 
 import {
@@ -15,6 +18,9 @@ import {
     UpdateFeatureStatusArgsSchema,
     DeleteFeatureArgsSchema,
     GetFeatureAuditLogHistoryArgsSchema,
+    GetFeatureJiraIssuesArgsSchema,
+    LinkFeatureJiraIssueArgsSchema,
+    UnlinkFeatureJiraIssueArgsSchema,
 } from '../types'
 import { IDevCycleApiClient } from '../api/interface'
 import { DevCycleMCPServerInstance } from '../server'
@@ -193,6 +199,104 @@ export async function getFeatureAuditLogHistoryHandler(
     )
 }
 
+export async function getFeatureJiraIssuesHandler(
+    args: z.infer<typeof GetFeatureJiraIssuesArgsSchema>,
+    apiClient: IDevCycleApiClient,
+) {
+    return await apiClient.executeWithDashboardLink(
+        'getFeatureJiraIssues',
+        args,
+        async (authToken: string, projectKey: string | undefined) => {
+            if (!projectKey) {
+                throw new Error(MISSING_PROJECT_KEY_ERROR)
+            }
+            return await handleZodiosValidationErrors(
+                () =>
+                    fetchFeatureLinkedJiraIssues(
+                        authToken,
+                        projectKey,
+                        args.feature_key,
+                    ),
+                'getFeatureJiraIssues',
+            )
+        },
+        (orgId: string, projectKey: string | undefined) =>
+            dashboardLinks.feature.dashboard(
+                orgId,
+                projectKey,
+                args.feature_key,
+                'overview',
+            ),
+    )
+}
+
+export async function linkFeatureJiraIssueHandler(
+    args: z.infer<typeof LinkFeatureJiraIssueArgsSchema>,
+    apiClient: IDevCycleApiClient,
+) {
+    return await apiClient.executeWithDashboardLink(
+        'linkFeatureJiraIssue',
+        args,
+        async (authToken: string, projectKey: string | undefined) => {
+            if (!projectKey) {
+                throw new Error(MISSING_PROJECT_KEY_ERROR)
+            }
+            return await handleZodiosValidationErrors(
+                () =>
+                    linkFeatureJiraIssue(
+                        authToken,
+                        projectKey,
+                        args.feature_key,
+                        args.issue_id,
+                    ),
+                'linkFeatureJiraIssue',
+            )
+        },
+        (orgId: string, projectKey: string | undefined) =>
+            dashboardLinks.feature.dashboard(
+                orgId,
+                projectKey,
+                args.feature_key,
+                'overview',
+            ),
+    )
+}
+
+export async function unlinkFeatureJiraIssueHandler(
+    args: z.infer<typeof UnlinkFeatureJiraIssueArgsSchema>,
+    apiClient: IDevCycleApiClient,
+) {
+    return await apiClient.executeWithDashboardLink(
+        'unlinkFeatureJiraIssue',
+        args,
+        async (authToken: string, projectKey: string | undefined) => {
+            if (!projectKey) {
+                throw new Error(MISSING_PROJECT_KEY_ERROR)
+            }
+            await handleZodiosValidationErrors(
+                () =>
+                    unlinkFeatureJiraIssue(
+                        authToken,
+                        projectKey,
+                        args.feature_key,
+                        args.issue_id,
+                    ),
+                'unlinkFeatureJiraIssue',
+            )
+            return {
+                message: `Jira issue '${args.issue_id}' unlinked from feature '${args.feature_key}'`,
+            }
+        },
+        (orgId: string, projectKey: string | undefined) =>
+            dashboardLinks.feature.dashboard(
+                orgId,
+                projectKey,
+                args.feature_key,
+                'overview',
+            ),
+    )
+}
+
 /**
  * Register feature tools with the MCP server using the new direct registration pattern
  */
@@ -334,6 +438,64 @@ export function registerFeatureTools(
                 validatedArgs,
                 apiClient,
             )
+        },
+    )
+
+    serverInstance.registerToolWithErrorHandling(
+        'get_feature_jira_issues',
+        {
+            description: [
+                'Get the Jira issue IDs linked to a feature through the DevCycle Jira integration.',
+                'Returns an array of objects with an issueId field (e.g. "PROJ-123").',
+                'Include dashboard link in the response.',
+            ].join('\n'),
+            annotations: {
+                title: 'Get Feature Jira Issues',
+                readOnlyHint: true,
+            },
+            inputSchema: GetFeatureJiraIssuesArgsSchema.shape,
+        },
+        async (args: any) => {
+            const validatedArgs = GetFeatureJiraIssuesArgsSchema.parse(args)
+            return await getFeatureJiraIssuesHandler(validatedArgs, apiClient)
+        },
+    )
+
+    serverInstance.registerToolWithErrorHandling(
+        'link_feature_jira_issue',
+        {
+            description: [
+                'Link a Jira issue to a feature through the DevCycle Jira integration.',
+                'Requires the Jira integration to be configured for the project.',
+                'Include dashboard link in the response.',
+            ].join('\n'),
+            annotations: {
+                title: 'Link Jira Issue to Feature',
+            },
+            inputSchema: LinkFeatureJiraIssueArgsSchema.shape,
+        },
+        async (args: any) => {
+            const validatedArgs = LinkFeatureJiraIssueArgsSchema.parse(args)
+            return await linkFeatureJiraIssueHandler(validatedArgs, apiClient)
+        },
+    )
+
+    serverInstance.registerToolWithErrorHandling(
+        'unlink_feature_jira_issue',
+        {
+            description: [
+                'Unlink a Jira issue from a feature. Does not modify the Jira issue itself.',
+                'Include dashboard link in the response.',
+            ].join('\n'),
+            annotations: {
+                title: 'Unlink Jira Issue from Feature',
+                destructiveHint: true,
+            },
+            inputSchema: UnlinkFeatureJiraIssueArgsSchema.shape,
+        },
+        async (args: any) => {
+            const validatedArgs = UnlinkFeatureJiraIssueArgsSchema.parse(args)
+            return await unlinkFeatureJiraIssueHandler(validatedArgs, apiClient)
         },
     )
 
