@@ -109,6 +109,37 @@ describe('customPropertiesTools', () => {
         expect(response.result).to.include({ name: 'Billing Plan' })
     })
 
+    it('updates a custom property enum schema with string values', async () => {
+        const schema = {
+            schemaType: 'enum' as const,
+            required: false,
+            enumSchema: {
+                allowedValues: [
+                    {
+                        label: 'City of Milwaukee',
+                        value: '0f3c2d1e-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+                    },
+                ],
+                allowAdditionalValues: false,
+            },
+        }
+        let body: Record<string, unknown> = {}
+        const scope = nock(BASE_URL)
+            .patch(
+                '/v1/projects/selected-project/customProperties/plan',
+                (b) => {
+                    body = b
+                    return true
+                },
+            )
+            .reply(200, { ...customProperty, schema })
+
+        await updateCustomPropertyHandler({ key: 'plan', schema }, apiClient)
+
+        expect(scope.isDone()).to.equal(true)
+        expect(body).to.eql({ schema })
+    })
+
     it('deletes a custom property', async () => {
         const scope = nock(BASE_URL)
             .delete('/v1/projects/selected-project/customProperties/plan')

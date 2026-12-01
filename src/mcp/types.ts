@@ -608,11 +608,14 @@ export const ListCustomPropertiesArgsSchema = z.object({
 const CUSTOM_PROPERTY_KEY_HINT =
     'The key in the user\'s "customData" that the SDK sends, e.g. "plan" for { customData: { plan: "pro" } }'
 
-// `schema` (enum validation) is omitted: the OpenAPI spec types an enum's
-// allowed `value` as an object, so real string/number values fail validation.
-export const CreateCustomPropertyArgsSchema = CreateCustomPropertyDto.omit({
-    schema: true,
-}).extend({
+const CUSTOM_PROPERTY_SCHEMA_HINT = [
+    'Optional enum schema restricting the allowed values, e.g.',
+    '{ schemaType: "enum", required: false, enumSchema: { allowedValues: [{ label: "City of Milwaukee", value: "0f3c..." }], allowAdditionalValues: false } }.',
+    '"label" is the display name shown in the dashboard; "value" is what the SDK sends.',
+    'Values must be strings for String properties and numbers for Number properties.',
+].join(' ')
+
+export const CreateCustomPropertyArgsSchema = CreateCustomPropertyDto.extend({
     ...ProjectKeyArgShape,
     key: CreateCustomPropertyDto.shape.key.describe(
         'Unique custom property key used to reference it in DevCycle',
@@ -623,11 +626,12 @@ export const CreateCustomPropertyArgsSchema = CreateCustomPropertyDto.omit({
     propertyKey: CreateCustomPropertyDto.shape.propertyKey.describe(
         CUSTOM_PROPERTY_KEY_HINT,
     ),
+    schema: CreateCustomPropertyDto.shape.schema.describe(
+        CUSTOM_PROPERTY_SCHEMA_HINT,
+    ),
 })
 
-export const UpdateCustomPropertyArgsSchema = UpdateCustomPropertyDto.omit({
-    schema: true,
-}).extend({
+export const UpdateCustomPropertyArgsSchema = UpdateCustomPropertyDto.extend({
     ...ProjectKeyArgShape,
     key: z
         .string()
@@ -636,6 +640,9 @@ export const UpdateCustomPropertyArgsSchema = UpdateCustomPropertyDto.omit({
         .describe('key to identify the custom property to update'),
     propertyKey: UpdateCustomPropertyDto.shape.propertyKey.describe(
         CUSTOM_PROPERTY_KEY_HINT,
+    ),
+    schema: UpdateCustomPropertyDto.shape.schema.describe(
+        `${CUSTOM_PROPERTY_SCHEMA_HINT} Replaces the existing schema entirely: to add or remove an allowed value, call list_custom_properties first and send the complete allowedValues list.`,
     ),
 })
 

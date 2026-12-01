@@ -349,6 +349,7 @@ Create a new custom property.
 - `name`: Display name
 - `type`: Property type (`String`, `Boolean`, `Number`)
 - `propertyKey`: The key in the user's `customData` that the SDK sends
+- `schema` (optional): Enum schema restricting allowed values, each with a display `label` and a string or number `value`
 
 #### `update_custom_property` ⚠️
 
@@ -360,6 +361,7 @@ Update an existing custom property.
 - `name` (optional): New name
 - `type` (optional): New type
 - `propertyKey` (optional): New `customData` key
+- `schema` (optional): New enum schema; replaces the existing schema, so include every allowed value
 
 #### `delete_custom_property` ⚠️⚠️
 
