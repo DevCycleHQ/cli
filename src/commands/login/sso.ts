@@ -6,7 +6,10 @@ import AuthCommand from '../authCommand'
 export default class LoginSSO extends AuthCommand {
     static hidden = false
     static description =
-        'Log in through the DevCycle Universal Login. This will open a browser window.'
+        'Log in through the DevCycle Universal Login. This will open a browser window. ' +
+        'The CLI stores the tokens in the OS keychain (macOS Keychain, Windows Credential Manager ' +
+        'or Linux Secret Service) when it is available. To store the tokens in plaintext in ' +
+        'auth.yml, set DEVCYCLE_USE_LEGACY_AUTH_STORAGE=1.'
     static examples = []
 
     public async run(): Promise<void> {

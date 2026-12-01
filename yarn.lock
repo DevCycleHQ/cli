@@ -483,6 +483,7 @@ __metadata:
     inquirer-autocomplete-prompt: "npm:2.0.1"
     js-sha256: "npm:0.11.0"
     js-yaml: "npm:^4.3.2"
+    just-secrets: "npm:0.0.2"
     lodash: "npm:4.18.1"
     minimatch: "npm:9.0.9"
     nock: "npm:^13.5.6"
@@ -6676,6 +6677,13 @@ __metadata:
   version: 6.2.0
   resolution: "just-extend@npm:6.2.0"
   checksum: 10c0/d41cbdb6d85b986d4deaf2144d81d4f7266cd408fc95189d046d63f610c2dc486b141aeb6ef319c2d76fe904d45a6bb31f19b098ff0427c35688e0c383fc0511
+  languageName: node
+  linkType: hard
+
+"just-secrets@npm:0.0.2":
+  version: 0.0.2
+  resolution: "just-secrets@npm:0.0.2"
+  checksum: 10c0/7f9a19866ee73d9767517a4e16b4c683a008969a6598b59193f560bf5c67a3db294cefe4fe9dbd4febe3c38e75f9d72a8f3505df3f37707721f0071d3836b325
   languageName: node
   linkType: hard
 

@@ -8,6 +8,7 @@ import { Organization } from '../api/organizations'
 import Writer from '../ui/writer'
 import { toggleBotSadSvg, toggleBotSvg } from '../ui/togglebot'
 import { storeAccessToken } from './config'
+import { canUseKeychainInteractively, LEGACY_STORAGE_ENV_VAR } from './keychain'
 import { exit } from 'process'
 
 export const CLI_CLIENT_ID = 'Ev9J0DGxR3KhrKaZwY6jlccmjl7JGKEX'
@@ -215,14 +216,26 @@ export default class SSOAuth {
 
         if (response?.data) {
             const { access_token, refresh_token } = response.data
-            this.tokens = {
+            const tokens = {
                 accessToken: access_token,
                 refreshToken: refresh_token,
                 personalAccessToken: this.organization
                     ? undefined
                     : access_token,
             }
-            storeAccessToken(this.tokens, this.authPath)
+            // Set this.tokens only after the write, because waitForToken
+            // returns as soon as this.tokens is set
+            await storeAccessToken(tokens, this.authPath, {
+                interactive: canUseKeychainInteractively(this.writer.headless),
+                onKeychainWriteError: (error) =>
+                    this.writer.warningMessage(
+                        `Could not save your DevCycle tokens to the OS keychain: ${error.message}\n` +
+                            `The CLI saved them in plaintext at ${this.authPath}. ` +
+                            'To try again, unlock the keychain and run "dvc login sso". ' +
+                            `To always use plaintext storage, set ${LEGACY_STORAGE_ENV_VAR}=1.`,
+                    ),
+            })
+            this.tokens = tokens
         }
         if (this.organization) {
             this.writer.successMessage(

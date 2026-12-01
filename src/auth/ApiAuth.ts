@@ -3,12 +3,18 @@ import jsYaml from 'js-yaml'
 import fs from '../utils/fileSystem'
 import { plainToClass } from 'class-transformer'
 import { validateSync } from 'class-validator'
-import { AuthConfig, storeAccessToken } from './config'
+import {
+    AuthConfig,
+    readPersonalAccessToken,
+    readSsoTokens,
+    storeAccessToken,
+} from './config'
 import { reportValidationErrors } from '../utils/reportValidationErrors'
 import { AUTH_URL } from '../api/common'
 import { TokenCache } from './TokenCache'
 import { getOrgIdFromToken, getTokenExpiry, shouldRefreshToken } from './utils'
 import { CLI_CLIENT_ID } from './SSOAuth'
+import { LEGACY_STORAGE_ENV_VAR } from './keychain'
 import Writer from '../ui/writer'
 import axios from 'axios'
 
@@ -53,7 +59,7 @@ export class ApiAuth {
         return ''
     }
 
-    public getPersonalToken(): string {
+    public async getPersonalToken(): Promise<string> {
         if (this.authPath && fs.existsSync(this.authPath)) {
             return this.getPersonalTokenFromAuthFile()
         }
@@ -73,23 +79,28 @@ export class ApiAuth {
         const config = this.loadAuthFile()
 
         if (config.sso) {
-            let { accessToken, refreshToken } = config.sso
+            const { hasOrg, accessToken, readRefreshToken } =
+                await readSsoTokens(
+                    config.sso,
+                    orgId,
+                    this.warnKeychainReadFailed,
+                )
 
-            if (orgId) {
-                if (config.sso.orgs && config.sso.orgs[orgId]) {
-                    ;({ accessToken, refreshToken } = config.sso.orgs[orgId])
-                } else if (orgId !== getOrgIdFromToken(accessToken)) {
-                    return ''
-                }
+            if (
+                orgId &&
+                !hasOrg &&
+                (!accessToken || orgId !== getOrgIdFromToken(accessToken))
+            ) {
+                return ''
             }
 
             if (
                 accessToken &&
-                refreshToken &&
                 !this.refreshInProgress &&
                 shouldRefreshToken(accessToken)
             ) {
-                return this.refreshClientToken(refreshToken)
+                const refreshToken = await readRefreshToken()
+                if (refreshToken) return this.refreshClientToken(refreshToken)
             }
 
             return accessToken || ''
@@ -101,12 +112,15 @@ export class ApiAuth {
         return ''
     }
 
-    private getPersonalTokenFromAuthFile(): string {
+    private async getPersonalTokenFromAuthFile(): Promise<string> {
         const config = this.loadAuthFile()
+        if (!config.sso) return ''
 
-        if (config.sso?.personalAccessToken) {
-            const { personalAccessToken } = config.sso
-
+        const personalAccessToken = await readPersonalAccessToken(
+            config.sso,
+            this.warnKeychainReadFailed,
+        )
+        if (personalAccessToken) {
             const tokenExpiry = getTokenExpiry(personalAccessToken)
             if (tokenExpiry && tokenExpiry > Date.now()) {
                 return personalAccessToken
@@ -114,6 +128,14 @@ export class ApiAuth {
         }
 
         return ''
+    }
+
+    private warnKeychainReadFailed = (error: Error): void => {
+        this.writer.warningMessage(
+            `Could not read your DevCycle tokens from the OS keychain: ${error.message}\n` +
+                'Unlock the keychain or allow access, then try again, or run "dvc login sso". ' +
+                `To use plaintext storage, set ${LEGACY_STORAGE_ENV_VAR}=1.`,
+        )
     }
 
     private async fetchClientToken(
@@ -145,6 +167,13 @@ export class ApiAuth {
         }
     }
 
+    private warnKeychainWriteFailed = (error: Error): void => {
+        this.writer.warningMessage(
+            `Could not save the refreshed DevCycle token to the OS keychain: ${error.message}\n` +
+                `The CLI saved it in plaintext at ${this.authPath}.`,
+        )
+    }
+
     private async refreshClientToken(refresh_token: string): Promise<string> {
         this.refreshInProgress = true
         const url = new URL('/oauth/token', AUTH_URL)
@@ -159,7 +188,11 @@ export class ApiAuth {
 
             const accessToken = response.data.access_token
             const refreshToken = response.data.refresh_token
-            storeAccessToken({ accessToken, refreshToken }, this.authPath)
+            await storeAccessToken(
+                { accessToken, refreshToken },
+                this.authPath,
+                { onKeychainWriteError: this.warnKeychainWriteFailed },
+            )
             return accessToken
         } catch (e) {
             let msg = 'Failed to refresh DevCycle API token.'

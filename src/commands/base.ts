@@ -25,6 +25,17 @@ import { filterPrompts, mergeFlagsAndAnswers } from '../utils/prompts'
 import z, { ZodObject, ZodTypeAny, ZodError } from 'zod'
 import { getTokenExpiry } from '../auth/utils'
 import SSOAuth from '../auth/SSOAuth'
+import {
+    AuthConfig,
+    declineKeychainMigration,
+    hasPlaintextTokens,
+    migrateTokensToKeychain,
+    readAuthFile,
+} from '../auth/config'
+import {
+    canUseKeychainInteractively,
+    isLegacyAuthStorageForced,
+} from '../auth/keychain'
 import TableOutput from '../ui/tableOutput'
 
 export default abstract class Base extends Command {
@@ -182,8 +193,9 @@ export default abstract class Base extends Command {
             this.config.cacheDir,
             this.writer,
         )
+        await this.offerKeychainMigration(flags.headless)
         this.authToken = await auth.getToken(flags, this.orgId)
-        this.personalAccessToken = auth.getPersonalToken()
+        this.personalAccessToken = await auth.getPersonalToken()
 
         if (!this.personalAccessToken && this.userAuthRequired) {
             const ssoAuth = new SSOAuth(this.writer, this.authPath)
@@ -211,6 +223,70 @@ export default abstract class Base extends Command {
                     'Please login using "dvc login again" ',
             )
         }
+    }
+
+    /**
+     * Asks once to move plaintext SSO tokens from the auth file to the OS
+     * keychain. The CLI does not ask again after the user declines.
+     */
+    private async offerKeychainMigration(headless: boolean): Promise<void> {
+        // A login replaces the tokens and a logout deletes them
+        const isLoginOrLogout =
+            this.id === 'logout' || Boolean(this.id?.startsWith('login'))
+        if (
+            isLoginOrLogout ||
+            isLegacyAuthStorageForced() ||
+            !canUseKeychainInteractively(headless)
+        ) {
+            return
+        }
+
+        let config: AuthConfig | null
+        try {
+            config = readAuthFile(this.authPath)
+        } catch {
+            return
+        }
+        const sso = config?.sso
+        if (!sso || sso.keychainMigrationDeclined || !hasPlaintextTokens(sso)) {
+            return
+        }
+
+        this.writer.infoMessage(
+            `Your DevCycle tokens are stored in plaintext at ${this.authPath}.`,
+        )
+        this.writer.infoMessage(
+            'The CLI can move them to the OS keychain, which is more secure. The OS can ask you to allow access.',
+        )
+        const { migrate } = await inquirer.prompt<{ migrate: boolean }>([
+            {
+                type: 'confirm',
+                name: 'migrate',
+                message: 'Move the tokens to the keychain now?',
+                default: true,
+            },
+        ])
+
+        if (!migrate) {
+            declineKeychainMigration(this.authPath)
+            this.writer.infoMessage(
+                'The CLI will not ask again. To move the tokens later, run "dvc logout", then "dvc login sso".',
+            )
+            return
+        }
+
+        const result = await migrateTokensToKeychain(this.authPath)
+        if (result.status === 'error') {
+            this.writer.warningMessage(
+                `Could not move all tokens to the OS keychain: ${result.error.message}\n` +
+                    'The remaining tokens stay in plaintext and the CLI will not ask again. ' +
+                    'To try again, unlock the keychain, then run "dvc logout" and "dvc login sso".',
+            )
+            return
+        }
+        this.writer.successMessage(
+            'Moved your DevCycle tokens to the OS keychain.',
+        )
     }
 
     updateUserConfig(

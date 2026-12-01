@@ -1,13 +1,13 @@
 `dvc logout`
 ============
 
-Discards any auth configuration that has been stored in the auth configuration file.
+Discards any auth configuration that has been stored in the auth configuration file and the OS keychain.
 
 * [`dvc logout`](#dvc-logout)
 
 ## `dvc logout`
 
-Discards any auth configuration that has been stored in the auth configuration file.
+Discards any auth configuration that has been stored in the auth configuration file and the OS keychain.
 
 ```
 USAGE
@@ -26,7 +26,7 @@ GLOBAL FLAGS
   --repo-config-path=<value>  Override the default location to look for the repo config.yml file
 
 DESCRIPTION
-  Discards any auth configuration that has been stored in the auth configuration file.
+  Discards any auth configuration that has been stored in the auth configuration file and the OS keychain.
 ```
 
 _See code: [src/commands/logout/index.ts](https://github.com/DevCycleHQ/cli/blob/v6.6.1/src/commands/logout/index.ts)_
