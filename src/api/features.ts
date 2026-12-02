@@ -134,6 +134,62 @@ export const deleteFeature = async (
     )
 }
 
+export const fetchFeatureLinkedJiraIssues = async (
+    token: string,
+    project_id: string,
+    feature_key: string,
+): Promise<{ issueId: string }[]> => {
+    return apiV1Client.get(
+        '/v1/projects/:project/features/:key/integrations/jira/issues',
+        {
+            headers: buildHeaders(token),
+            params: {
+                project: project_id,
+                key: feature_key,
+            },
+        },
+    )
+}
+
+export const linkFeatureJiraIssue = async (
+    token: string,
+    project_id: string,
+    feature_key: string,
+    issue_id: string,
+): Promise<{ issueId: string }> => {
+    return apiV1Client.post(
+        '/v1/projects/:project/features/:key/integrations/jira/issues',
+        { issueId: issue_id },
+        {
+            headers: buildHeaders(token),
+            params: {
+                project: project_id,
+                key: feature_key,
+            },
+        },
+    )
+}
+
+export const unlinkFeatureJiraIssue = async (
+    token: string,
+    project_id: string,
+    feature_key: string,
+    issue_id: string,
+): Promise<void> => {
+    return apiV1Client.delete(
+        '/v1/projects/:project/features/:key/integrations/jira/issues/:issue_id',
+        undefined,
+        {
+            headers: buildHeaders(token),
+            params: {
+                project: project_id,
+                key: feature_key,
+                issue_id,
+            },
+        },
+    )
+}
+
 export const fetchAllCompletedOrArchivedFeatures = async (
     token: string,
     project_id: string,

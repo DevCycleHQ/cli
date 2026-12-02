@@ -120,6 +120,9 @@ describe('DevCycleMCPServer', () => {
 
             // Check that we have tools from all categories
             expect(registeredToolNames).to.include('list_features')
+            expect(registeredToolNames).to.include('get_feature_jira_issues')
+            expect(registeredToolNames).to.include('link_feature_jira_issue')
+            expect(registeredToolNames).to.include('unlink_feature_jira_issue')
             expect(registeredToolNames).to.include('list_variables')
             // expect(registeredToolNames).to.include('list_environments')
             // expect(registeredToolNames).to.include('list_projects')

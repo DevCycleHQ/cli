@@ -208,6 +208,27 @@ export const DeleteFeatureArgsSchema = z.object({
     key: z.string().describe('key to identify feature to delete'),
 })
 
+export const GetFeatureJiraIssuesArgsSchema = z.object({
+    ...ProjectKeyArgShape,
+    feature_key: z
+        .string()
+        .describe('Feature key to get linked Jira issues for'),
+})
+
+export const LinkFeatureJiraIssueArgsSchema = z.object({
+    ...ProjectKeyArgShape,
+    feature_key: z.string().describe('Feature key to link the Jira issue to'),
+    issue_id: z.string().describe('Jira issue ID to link (e.g. "PROJ-123")'),
+})
+
+export const UnlinkFeatureJiraIssueArgsSchema = z.object({
+    ...ProjectKeyArgShape,
+    feature_key: z
+        .string()
+        .describe('Feature key to unlink the Jira issue from'),
+    issue_id: z.string().describe('Jira issue ID to unlink (e.g. "PROJ-123")'),
+})
+
 export const ListProjectsArgsSchema = GetProjectsParams.extend({
     page: GetProjectsParams.shape.page.describe('Page number for pagination'),
     perPage: GetProjectsParams.shape.perPage.describe(
