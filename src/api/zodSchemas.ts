@@ -1033,7 +1033,7 @@ const UpdateUserProfileDto = z
     .partial()
 const AllowedValue = z.object({
     label: z.string(),
-    value: z.record(z.unknown()),
+    value: z.union([z.string(), z.number()]),
 })
 const EnumSchema = z.object({
     allowedValues: z.array(AllowedValue),
