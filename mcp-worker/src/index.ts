@@ -16,7 +16,7 @@ import type { DevCycleMCPServerInstance } from '../../src/mcp/server'
 import { handleToolError } from '../../src/mcp/utils/errorHandling'
 
 import { registerProjectSelectionTools } from './projectSelectionTools'
-import { buildToolCallLog, logToolCall } from './toolCallLogging'
+import { logToolCall } from './toolCallLogging'
 import type { UserProps } from './types'
 
 /**
@@ -118,11 +118,7 @@ export class DevCycleMCP extends McpAgent<Env, DevCycleMCPState, UserProps> {
                         const start = Date.now()
                         try {
                             const result = await handler(args)
-                            logToolCall(
-                                buildToolCallLog(name, Date.now() - start, {
-                                    result,
-                                }),
-                            )
+                            logToolCall(name, start, { result })
                             return {
                                 content: [
                                     {
@@ -132,11 +128,7 @@ export class DevCycleMCP extends McpAgent<Env, DevCycleMCPState, UserProps> {
                                 ],
                             }
                         } catch (error) {
-                            logToolCall(
-                                buildToolCallLog(name, Date.now() - start, {
-                                    error,
-                                }),
-                            )
+                            logToolCall(name, start, { error })
                             return handleToolError(error, name)
                         }
                     },

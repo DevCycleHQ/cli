@@ -49,16 +49,14 @@ export function describeResult(
     return { emptyResult: false }
 }
 
+type ToolCallOutcome = { result: unknown } | { error: unknown }
+
 export function buildToolCallLog(
     tool: string,
     durationMs: number,
-    outcome: { result: unknown } | { error: unknown },
+    outcome: ToolCallOutcome,
 ): ToolCallLog {
-    const base = {
-        event: 'mcp_tool_call' as const,
-        tool,
-        durationMs: Math.round(durationMs),
-    }
+    const base = { event: 'mcp_tool_call' as const, tool, durationMs }
     if ('error' in outcome) {
         return {
             ...base,
@@ -71,6 +69,12 @@ export function buildToolCallLog(
     return { ...base, outcome: 'success', ...describeResult(outcome.result) }
 }
 
-export function logToolCall(log: ToolCallLog): void {
-    console.log(JSON.stringify(log))
+export function logToolCall(
+    tool: string,
+    startMs: number,
+    outcome: ToolCallOutcome,
+): void {
+    console.log(
+        JSON.stringify(buildToolCallLog(tool, Date.now() - startMs, outcome)),
+    )
 }
