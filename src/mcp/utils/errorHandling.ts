@@ -6,7 +6,7 @@ import { AxiosError } from 'axios'
 /**
  * Extract meaningful error message from various error types, especially API errors
  */
-function extractMeaningfulErrorMessage(error: unknown): string {
+export function extractMeaningfulErrorMessage(error: unknown): string {
     // Handle AxiosError specifically to get API error messages
     if (error && typeof error === 'object' && 'response' in error) {
         const axiosError = error as AxiosError
