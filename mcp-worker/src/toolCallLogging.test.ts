@@ -9,6 +9,13 @@ describe('describeResult', () => {
         [[1, 2], { emptyResult: false, resultCount: 2 }],
         [{ features: [] }, { emptyResult: true, resultCount: 0 }],
         [{ key: 'a' }, { emptyResult: false }],
+        [
+            {
+                result: { availableProjects: [], message: 'x' },
+                dashboardLink: 'y',
+            },
+            { emptyResult: true, resultCount: 0 },
+        ],
     ])('%j -> %j', (result, expected) => {
         expect(describeResult(result)).toEqual(expected)
     })

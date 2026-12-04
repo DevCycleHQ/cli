@@ -37,6 +37,10 @@ export function describeResult(
         return { emptyResult: result.length === 0, resultCount: result.length }
     }
     if (typeof result === 'object') {
+        // Unwrap the `{ result, dashboardLink }` envelope from executeWithDashboardLink
+        if ('dashboardLink' in result && 'result' in result) {
+            return describeResult(result.result)
+        }
         const values = Object.values(result as Record<string, unknown>)
         if (values.length === 0) return { emptyResult: true }
         const arrays = values.filter(Array.isArray)
