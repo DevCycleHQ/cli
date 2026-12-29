@@ -79,6 +79,7 @@ describe('features create', () => {
     }))
 
     // Headless mode
+    let postedBody: any
     let stderrSpy: ReturnType<typeof vi.spyOn> | undefined
     let consoleErrorSpy: ReturnType<typeof vi.spyOn> | undefined
     dvcTest()
@@ -251,6 +252,81 @@ describe('features create', () => {
                 sdkVisibility: testSDKVisibility,
             })
         })
+
+    dvcTest()
+        .do(async () => {
+            tokenCacheStub_get.returns('mock-cached-token')
+            await axios.post(new URL('/oauth/token', AUTH_URL).href)
+        })
+        .nock(BASE_URL, (api) =>
+            api
+                .post(`/v2/projects/${projectKey}/features`, (body) => {
+                    postedBody = body
+                    return true
+                })
+                .reply(200, mockFeature),
+        )
+        .stdout()
+        .command([
+            'features create',
+            '--name',
+            requestBody.name,
+            '--key',
+            requestBody.key,
+            '--project',
+            projectKey,
+            '--variables',
+            JSON.stringify([
+                {
+                    key: 'my-mode',
+                    name: 'my-mode',
+                    type: 'String',
+                },
+            ]),
+            '--variations',
+            JSON.stringify([
+                {
+                    key: 'variation-a',
+                    name: 'A',
+                    variables: { 'my-mode': 'a' },
+                },
+                {
+                    key: 'variation-b',
+                    name: 'B',
+                    variables: { 'my-mode': 'b' },
+                },
+            ]),
+            '--sdkVisibility',
+            JSON.stringify({ mobile: false, client: false, server: true }),
+            '--headless',
+            ...authFlags,
+        ])
+        .it(
+            'forwards --variables, --variations, and --sdkVisibility in headless quick create',
+            () => {
+                expect(postedBody.variables).to.eql([
+                    { key: 'my-mode', name: 'my-mode', type: 'String' },
+                ])
+                expect(postedBody.variations).to.eql([
+                    {
+                        key: 'variation-a',
+                        name: 'A',
+                        variables: { 'my-mode': 'a' },
+                    },
+                    {
+                        key: 'variation-b',
+                        name: 'B',
+                        variables: { 'my-mode': 'b' },
+                    },
+                ])
+                expect(postedBody.sdkVisibility).to.eql({
+                    mobile: false,
+                    client: false,
+                    server: true,
+                })
+                expect(postedBody.configurations).to.be.undefined
+            },
+        )
 
     // Interactive mode
 

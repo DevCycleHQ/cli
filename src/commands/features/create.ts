@@ -64,6 +64,36 @@ export default class CreateFeature extends CreateCommand {
                 )) as Record<string, string>
             }
             const featureParams = mergeQuickFeatureParamsWithAnswers(params)
+            if (variables || variations) {
+                // Explicit variables or variations replace the default Boolean scaffold.
+                // The default environment configurations target variation-on,
+                // which no longer exists once the variations are replaced.
+                delete featureParams.configurations
+                if (!variations) {
+                    delete featureParams.variations
+                }
+                if (!variables) {
+                    delete featureParams.variables
+                }
+            }
+            try {
+                if (variables) {
+                    featureParams.variables = JSON.parse(variables)
+                }
+                if (variations) {
+                    featureParams.variations = JSON.parse(variations)
+                }
+                if (sdkVisibility) {
+                    featureParams.sdkVisibility = JSON.parse(sdkVisibility)
+                }
+            } catch (error) {
+                this.writer.showError(
+                    `Invalid JSON in --variables, --variations, or --sdkVisibility: ${
+                        (error as Error).message
+                    }`,
+                )
+                return
+            }
             const feature = await createFeature(
                 this.authToken,
                 this.projectKey,
