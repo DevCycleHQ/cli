@@ -1,0 +1,21 @@
+diff --git a/dist/new.js b/dist/new.js
+new file mode 100644
+index 0000000..1f0d453
+--- /dev/null
++++ b/dist/new.js
+@@ -0,0 +1 @@
++const b = dvcClient.variable(user, 'added-in-dist', false)
+diff --git a/dist/old.js b/dist/old.js
+deleted file mode 100644
+index d185d7f..0000000
+--- a/dist/old.js
++++ /dev/null
+@@ -1 +0,0 @@
+-const a = dvcClient.variable(user, 'removed-from-dist', false)
+diff --git a/src/app.js b/src/app.js
+new file mode 100644
+index 0000000..e0043fc
+--- /dev/null
++++ b/src/app.js
+@@ -0,0 +1 @@
++const c = dvcClient.variable(user, 'from-src', false)

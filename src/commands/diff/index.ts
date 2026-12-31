@@ -120,9 +120,11 @@ export default class Diff extends Base {
 
         const fileFilter = new FileFilters(flags, codeInsightsConfig)
         parsedDiff = parsedDiff.filter(({ from = '', to = '' }) => {
-            return (
-                fileFilter.shouldIncludeFile(from) ||
-                fileFilter.shouldIncludeFile(to)
+            // Added and removed files have "/dev/null" on one side, which
+            // is not a path the include and exclude globs apply to
+            return [from, to].some(
+                (file) =>
+                    file !== '/dev/null' && fileFilter.shouldIncludeFile(file),
             )
         })
 

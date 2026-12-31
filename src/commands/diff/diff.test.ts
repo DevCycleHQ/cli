@@ -20,6 +20,21 @@ describe('diff', () => {
         .command([
             'diff',
             '--file',
+            './test-utils/fixtures/diff/added-removed-files',
+            '--exclude',
+            'dist/*',
+            '--no-api',
+        ])
+        .it('applies --exclude to added and removed files', (ctx) => {
+            expect(ctx.stdout).toContain('from-src')
+            expect(ctx.stdout).not.toContain('added-in-dist')
+            expect(ctx.stdout).not.toContain('removed-from-dist')
+        })
+
+    test.stdout()
+        .command([
+            'diff',
+            '--file',
             './test-utils/fixtures/diff/e2e',
             '--match-pattern',
             'js=checkVariable\\(\\w*,\\s*([^,)]*)',
